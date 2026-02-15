@@ -29,10 +29,6 @@
 
 #include "download_manager.h"
 
-/* External function declarations */
-extern void sync_demo_mutex(void);
-extern void sync_demo_semaphore(void);
-
 /* Function prototypes */
 void add_download_task(DownloadManager* manager);
 void add_sample_tasks(DownloadManager* manager);

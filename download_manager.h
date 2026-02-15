@@ -160,10 +160,12 @@ void* worker_thread_function(void* arg);
 SharedProgress* ipc_init_shared_memory(int* shm_id);
 void ipc_destroy_shared_memory(SharedProgress* shm, int shm_id);
 void ipc_update_progress(SharedProgress* progress, int task_id, long bytes);
+void ipc_mark_task_complete(SharedProgress* progress, int task_id);
 void ipc_display_global_progress(SharedProgress* progress);
 pid_t ipc_fork_batch_processor(DownloadTask** tasks, int task_count, SharedProgress* progress);
 pid_t ipc_fork_exec_worker(int task_id, const char* filename, long file_size, int shm_id);
 void ipc_process_with_exec(DownloadTask** tasks, int task_count, int shm_id, SharedProgress* progress);
+int ipc_wait_for_children(void);
 
 /* ---- Synchronization Functions (sync.c) ---- */
 /* Demonstrates: Mutexes and Semaphores */
@@ -171,12 +173,20 @@ int sync_init_mutex(pthread_mutex_t* mutex);
 int sync_destroy_mutex(pthread_mutex_t* mutex);
 int sync_lock(pthread_mutex_t* mutex);
 int sync_unlock(pthread_mutex_t* mutex);
+int sync_trylock(pthread_mutex_t* mutex);
 int sync_init_semaphore(sem_t* sem, int value);
 int sync_destroy_semaphore(sem_t* sem);
 int sync_wait_semaphore(sem_t* sem);
 int sync_post_semaphore(sem_t* sem);
+int sync_trywait_semaphore(sem_t* sem);
+int sync_get_semaphore_value(sem_t* sem);
 int sync_init_condition(pthread_cond_t* cond);
 int sync_destroy_condition(pthread_cond_t* cond);
+int sync_wait_condition(pthread_cond_t* cond, pthread_mutex_t* mutex);
+int sync_signal_condition(pthread_cond_t* cond);
+int sync_broadcast_condition(pthread_cond_t* cond);
+void sync_demo_mutex(void);
+void sync_demo_semaphore(void);
 
 /* ---- Download Manager Functions (download_manager.c) ---- */
 DownloadManager* dm_init(int num_threads);

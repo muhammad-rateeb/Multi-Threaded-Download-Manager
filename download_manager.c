@@ -15,9 +15,6 @@
 
 #include "download_manager.h"
 
-/* Forward declaration */
-int ipc_wait_for_children(void);
-
 /*
  * Initialize the Download Manager
  * Creates all necessary components: scheduler, thread pool, shared memory
@@ -344,11 +341,16 @@ void dm_process_batch(DownloadManager* manager, int batch_size) {
     printf("[BATCH PROCESSING] Found %d pending tasks\n", pending_count);
     
     /* Create batches and fork child processes */
-    DownloadTask* batch_tasks[batch_size];
+    DownloadTask** batch_tasks = (DownloadTask**)malloc(sizeof(DownloadTask*) * batch_size);
+    if (batch_tasks == NULL) {
+        printf("[BATCH PROCESSING] Failed to allocate batch array.\n");
+        pthread_mutex_unlock(&queue->queue_mutex);
+        return;
+    }
     int batch_count = 0;
     int child_count = 0;
     
-    for (int i = 0; i < queue->count && batch_count < batch_size; i++) {
+    for (int i = 0; i < queue->count; i++) {
         if (queue->tasks[i] != NULL && queue->tasks[i]->status == TASK_PENDING) {
             batch_tasks[batch_count++] = queue->tasks[i];
             queue->tasks[i]->status = TASK_RUNNING;
@@ -381,6 +383,9 @@ void dm_process_batch(DownloadManager* manager, int batch_size) {
     }
     
     pthread_mutex_unlock(&queue->queue_mutex);
+    
+    /* Free dynamically allocated batch array */
+    free(batch_tasks);
     
     printf("[BATCH PROCESSING] Forked %d child processes\n", child_count);
     

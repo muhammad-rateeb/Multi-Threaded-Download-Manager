@@ -59,6 +59,8 @@ void simulate_download(int task_id, const char* filename, long file_size,
                        SharedProgress* progress) {
     long downloaded = 0;
     long chunk_size = DOWNLOAD_CHUNK_SIZE;
+    int last_printed = -1;
+    int idx = task_id - 1;  /* Task IDs start at 1, array indices at 0 */
     
     printf("[WORKER PID %d] Starting download: %s (%ld bytes)\n", 
            getpid(), filename, file_size);
@@ -83,17 +85,18 @@ void simulate_download(int task_id, const char* filename, long file_size,
         if (progress) {
             pthread_mutex_lock(&progress->shm_mutex);
             progress->total_bytes_downloaded += bytes;
-            if (task_id >= 0 && task_id < MAX_TASKS) {
-                progress->tasks_progress[task_id] += bytes;
+            if (idx >= 0 && idx < MAX_TASKS) {
+                progress->tasks_progress[idx] += bytes;
             }
             pthread_mutex_unlock(&progress->shm_mutex);
         }
         
         /* Print progress every 25% */
         int percent = (int)((downloaded * 100) / file_size);
-        if (percent % 25 == 0) {
+        if (percent / 25 > last_printed / 25) {
             printf("[WORKER PID %d] %s: %d%% complete\n", 
                    getpid(), filename, percent);
+            last_printed = percent;
         }
     }
     
@@ -101,8 +104,8 @@ void simulate_download(int task_id, const char* filename, long file_size,
     if (progress) {
         pthread_mutex_lock(&progress->shm_mutex);
         progress->completed_tasks++;
-        if (task_id >= 0 && task_id < MAX_TASKS) {
-            progress->tasks_status[task_id] = 4; /* TASK_COMPLETED */
+        if (idx >= 0 && idx < MAX_TASKS) {
+            progress->tasks_status[idx] = 4; /* TASK_COMPLETED */
         }
         progress->active_processes--;
         pthread_mutex_unlock(&progress->shm_mutex);

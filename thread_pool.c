@@ -167,6 +167,12 @@ void* worker_thread_function(void* arg) {
 void threadpool_start(ThreadPool* pool, TaskQueue* queue, SharedProgress* progress) {
     if (pool == NULL || queue == NULL) return;
     
+    /* Guard against double-start to prevent thread/memory leaks */
+    if (worker_contexts[0] != NULL) {
+        printf("[THREAD POOL] Worker threads already started.\n");
+        return;
+    }
+    
     printf("[THREAD POOL] Starting %d worker threads...\n", pool->thread_count);
     
     for (int i = 0; i < pool->thread_count; i++) {

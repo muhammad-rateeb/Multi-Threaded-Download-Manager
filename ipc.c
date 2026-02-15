@@ -129,9 +129,10 @@ void ipc_update_progress(SharedProgress* progress, int task_id, long bytes) {
     /* Update global progress */
     progress->total_bytes_downloaded += bytes;
     
-    /* Update task-specific progress */
-    if (task_id >= 0 && task_id < MAX_TASKS) {
-        progress->tasks_progress[task_id] += bytes;
+    /* Update task-specific progress (task IDs start at 1, array at 0) */
+    int idx = task_id - 1;
+    if (idx >= 0 && idx < MAX_TASKS) {
+        progress->tasks_progress[idx] += bytes;
     }
     
     pthread_mutex_unlock(&progress->shm_mutex);
@@ -149,8 +150,9 @@ void ipc_mark_task_complete(SharedProgress* progress, int task_id) {
     pthread_mutex_lock(&progress->shm_mutex);
     
     progress->completed_tasks++;
-    if (task_id >= 0 && task_id < MAX_TASKS) {
-        progress->tasks_status[task_id] = TASK_COMPLETED;
+    int idx = task_id - 1;  /* Task IDs start at 1, array indices at 0 */
+    if (idx >= 0 && idx < MAX_TASKS) {
+        progress->tasks_status[idx] = TASK_COMPLETED;
     }
     
     pthread_mutex_unlock(&progress->shm_mutex);
@@ -275,7 +277,7 @@ pid_t ipc_fork_batch_processor(DownloadTask** tasks, int task_count, SharedProgr
                 /* Update task progress */
                 task->downloaded_bytes += bytes;
                 
-                /* Update shared memory */
+                /* Update shared memory (ipc_update_progress handles task_id-1 indexing) */
                 ipc_update_progress(progress, task->task_id, bytes);
             }
             
